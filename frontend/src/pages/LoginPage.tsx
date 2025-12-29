@@ -18,6 +18,8 @@ const LoginPage: React.FC = () => {
       await login(email, password);
       if (email === "manager@example.com") {
         navigate("/manager");
+      } else if (email === "maintenance@example.com") {
+        navigate("/maintenance");
       } else {
         navigate("/tenant");
       }

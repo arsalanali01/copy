@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import { useAuth } from "../contexts/AuthContext";
 
@@ -40,6 +40,19 @@ type TenantRequest = {
   maintenanceRequestedAt: string | null;
   implementingActionsAt: string | null;
   completedAt: string | null;
+};
+
+type RequestComment = {
+  id: number;
+  body: string;
+  createdAt: string;
+  isDeleted: boolean;
+  deletedAt: string | null;
+  author: {
+    id: number;
+    name: string;
+    role: string;
+  };
 };
 
 const windowOptions = [
@@ -91,19 +104,13 @@ const priorityColor: Record<RequestPriority, string> = {
   emergency: "#ef4444",
 };
 
-const timeWindowLabels: Record<Exclude<PreferredTimeWindow, null>, string> = {
-  morning: "Morning (8–12)",
-  afternoon: "Afternoon (12–4)",
-  evening: "Evening (4–8)",
-  anytime: "Anytime",
-};
-
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:4000",
 });
 
 const TenantDashboard: React.FC = () => {
   const { user, token, logout } = useAuth();
+
   const [requests, setRequests] = useState<TenantRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -117,6 +124,33 @@ const TenantDashboard: React.FC = () => {
   // Modal for "Mark as resolved"
   const [modalOpen, setModalOpen] = useState(false);
   const [modalRequestId, setModalRequestId] = useState<number | null>(null);
+
+  // Modal for request details + comments
+  const [selectedRequest, setSelectedRequest] = useState<TenantRequest | null>(
+    null
+  );
+  const [comments, setComments] = useState<RequestComment[]>([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentsError, setCommentsError] = useState<string | null>(null);
+  const [newComment, setNewComment] = useState("");
+  const [commentNotice, setCommentNotice] = useState<string | null>(null);
+
+  const commentsEndRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollCommentsToBottom = () => {
+    if (commentsEndRef.current) {
+      commentsEndRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "end",
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (comments.length > 0) {
+      scrollCommentsToBottom();
+    }
+  }, [comments.length]);
 
   const openResolveModal = (id: number) => {
     setModalRequestId(id);
@@ -147,6 +181,39 @@ const TenantDashboard: React.FC = () => {
     } finally {
       closeResolveModal();
     }
+  };
+
+  const openRequestDetails = async (request: TenantRequest) => {
+    if (!token) return;
+
+    setSelectedRequest(request);
+    setComments([]);
+    setCommentsError(null);
+    setCommentsLoading(true);
+    setCommentNotice(null);
+
+    try {
+      const res = await api.get<RequestComment[]>(
+        `/requests/${request.id}/comments`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+      setComments(res.data);
+    } catch (err) {
+      console.error(err);
+      setCommentsError("Failed to load comments");
+    } finally {
+      setCommentsLoading(false);
+    }
+  };
+
+  const closeRequestDetails = () => {
+    setSelectedRequest(null);
+    setComments([]);
+    setCommentsError(null);
+    setNewComment("");
+    setCommentNotice(null);
   };
 
   const getStatusIndex = (status: RequestStatus) =>
@@ -293,6 +360,56 @@ const TenantDashboard: React.FC = () => {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleAddComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token || !selectedRequest || !newComment.trim()) return;
+
+    try {
+      const res = await api.post<RequestComment>(
+        `/requests/${selectedRequest.id}/comments`,
+        { body: newComment.trim() },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setComments((prev) => [...prev, res.data]);
+      setNewComment("");
+      setCommentNotice("Comment submitted");
+      setTimeout(() => setCommentNotice(null), 2000);
+    } catch (err) {
+      console.error(err);
+      alert("Failed to add comment");
+    }
+  };
+
+  const handleDeleteComment = async (commentId: number) => {
+    if (!token || !selectedRequest) return;
+
+    try {
+      const res = await api.delete<RequestComment>(
+        `/requests/${selectedRequest.id}/comments/${commentId}`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+
+      // Replace the matching comment with the server's soft-deleted version
+      setComments((prev) =>
+        prev.map((c) => (c.id === commentId ? res.data : c))
+      );
+      setCommentNotice("Comment was removed.");
+      setTimeout(() => setCommentNotice(null), 3000);
+    } catch (err) {
+      console.error(err);
+      alert("Failed to delete comment.");
+    }
+  };
+
+  const prettyRole = (role: string) => {
+    if (role === "tenant") return "Tenant";
+    if (role === "manager") return "Maintenance";
+    if (role === "admin") return "Admin";
+    return role || "User";
   };
 
   return (
@@ -586,7 +703,12 @@ const TenantDashboard: React.FC = () => {
                   ];
 
                   return (
-                    <article key={r.id} className="card request-card">
+                    <article
+                      key={r.id}
+                      className="card request-card"
+                      onClick={() => openRequestDetails(r)}
+                      style={{ cursor: "pointer" }}
+                    >
                       <div
                         style={{
                           display: "flex",
@@ -755,7 +877,10 @@ const TenantDashboard: React.FC = () => {
                             type="button"
                             className="btn btn-secondary"
                             style={{ fontSize: 12, padding: "4px 10px" }}
-                            onClick={() => openResolveModal(r.id)}
+                            onClick={(e) => {
+                              e.stopPropagation(); // don't open details when resolving
+                              openResolveModal(r.id);
+                            }}
                           >
                             Mark as resolved
                           </button>
@@ -787,6 +912,289 @@ const TenantDashboard: React.FC = () => {
               <button className="btn btn-primary" onClick={confirmResolve}>
                 Confirm
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Request details + comments modal */}
+      {selectedRequest && (
+        <div className="modal-backdrop">
+          <div
+            className="modal-card"
+            style={{
+              width: "90%",
+              maxWidth: 900,
+              maxHeight: "80vh",
+              overflowY: "auto",
+            }}
+          >
+            {/* Header */}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-start",
+                marginBottom: 8,
+              }}
+            >
+              <div>
+                <h3 className="modal-title">
+                  Request #{selectedRequest.id} – {selectedRequest.category} –
+                  Unit {selectedRequest.unit}
+                </h3>
+                <p className="modal-text">
+                  Submitted: {formatDateTime(selectedRequest.createdAt)}
+                </p>
+              </div>
+              <button
+                className="btn btn-secondary"
+                style={{ padding: "2px 8px", fontSize: 12 }}
+                onClick={closeRequestDetails}
+              >
+                Close
+              </button>
+            </div>
+
+            {/* Content layout: LEFT = details, RIGHT = comments */}
+            <div
+              style={{
+                display: "flex",
+                gap: 16,
+                alignItems: "flex-start",
+                flexWrap: "wrap",
+              }}
+            >
+              {/* LEFT: Request details */}
+              <div style={{ flex: 1, minWidth: 260 }}>
+                <div
+                  style={{
+                    marginBottom: 12,
+                    padding: 8,
+                    borderRadius: 8,
+                    background: "#020617",
+                    border: "1px solid #1f2937",
+                  }}
+                >
+                  <p>
+                    <strong>Status:</strong>{" "}
+                    <span
+                      className="status-pill"
+                      style={{
+                        backgroundColor: statusColor[selectedRequest.status],
+                        marginLeft: 4,
+                      }}
+                    >
+                      {statusLabels[selectedRequest.status]}
+                    </span>
+                  </p>
+                  <p>
+                    <strong>Priority:</strong>{" "}
+                    <span
+                      style={{ color: priorityColor[selectedRequest.priority] }}
+                    >
+                      {priorityLabels[selectedRequest.priority]}
+                    </span>
+                  </p>
+                  <p style={{ marginTop: 4 }}>
+                    <strong>Description:</strong> {selectedRequest.description}
+                  </p>
+                  {selectedRequest.accessInstructions && (
+                    <p style={{ marginTop: 4 }}>
+                      <strong>Access:</strong>{" "}
+                      {selectedRequest.accessInstructions}
+                    </p>
+                  )}
+                  <p style={{ marginTop: 4 }}>
+                    <strong>Last updated:</strong>{" "}
+                    {formatDateTime(selectedRequest.updatedAt)} by{" "}
+                    {formatUpdatedBy(selectedRequest.lastUpdatedByRole)}
+                  </p>
+                </div>
+              </div>
+
+              {/* RIGHT: Comments */}
+              <div style={{ flex: 1, minWidth: 260 }}>
+                <div className="request-comments">
+                  <h4 style={{ marginBottom: 8 }}>
+                    Comments (Tenant & Maintenance)
+                  </h4>
+
+                  {commentsLoading && (
+                    <p className="text-muted">Loading comments...</p>
+                  )}
+                  {commentsError && (
+                    <p className="text-error">{commentsError}</p>
+                  )}
+                  {!commentsLoading &&
+                    !commentsError &&
+                    comments.length === 0 && (
+                      <p className="text-muted">
+                        No comments yet. Start the conversation.
+                      </p>
+                    )}
+
+                  <div
+                    className="comments-list"
+                    style={{
+                      maxHeight: 260,
+                      overflowY: "auto",
+                      paddingRight: 6,
+                      marginBottom: 10,
+                    }}
+                  >
+                    {comments.map((c) => {
+                      const isMine = c.author?.id === user?.id;
+                      const removedAtStr = c.deletedAt
+                        ? new Date(c.deletedAt).toLocaleTimeString(undefined, {
+                            hour: "numeric",
+                            minute: "2-digit",
+                            hour12: true,
+                          })
+                        : null;
+
+                      return (
+                        <div
+                          key={c.id}
+                          className="comment-item"
+                          style={{
+                            padding: 8,
+                            borderRadius: 8,
+                            border: "1px solid #111827",
+                            background: "#020617",
+                            marginBottom: 6,
+                            opacity: c.isDeleted ? 0.6 : 1,
+                          }}
+                        >
+                          {/* Top row: author + timestamp */}
+                          <div
+                            className="comment-meta"
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              marginBottom: 4,
+                              fontSize: 11,
+                              color: "#9ca3af",
+                            }}
+                          >
+                            <span className="comment-author">
+                              {c.author?.name} (
+                              {c.author?.role === "tenant"
+                                ? "Tenant"
+                                : "Maintenance"}
+                              )
+                            </span>
+                            <span className="comment-time">
+                              {new Date(c.createdAt).toLocaleString(undefined, {
+                                dateStyle: "short",
+                                timeStyle: "short",
+                              })}
+                            </span>
+                          </div>
+
+                          {/* Body + delete button */}
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "flex-start",
+                              gap: 8,
+                            }}
+                          >
+                            {/* Manager delete button, only if this manager wrote it and it's not already deleted */}
+                            {isMine && !c.isDeleted && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteComment(c.id)}
+                                style={{
+                                  border: "none",
+                                  background: "transparent",
+                                  color: "#f97373",
+                                  fontSize: 14,
+                                  cursor: "pointer",
+                                  padding: 0,
+                                  lineHeight: 1,
+                                }}
+                                title="Remove this comment"
+                              >
+                                ×
+                              </button>
+                            )}
+
+                            <div style={{ flex: 1 }}>
+                              <p
+                                className="comment-body"
+                                style={{
+                                  fontSize: 13,
+                                  color: "#e5e7eb",
+                                  textDecoration: c.isDeleted
+                                    ? "line-through"
+                                    : "none",
+                                }}
+                              >
+                                {c.body}
+                              </p>
+
+                              {c.isDeleted && removedAtStr && (
+                                <div
+                                  style={{
+                                    fontSize: 11,
+                                    color: "#9ca3af",
+                                    marginTop: 2,
+                                  }}
+                                >
+                                  (Removed by{" "}
+                                  {c.author?.role === "tenant"
+                                    ? "Tenant"
+                                    : "Maintenance"}{" "}
+                                  at {removedAtStr})
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    <div ref={commentsEndRef} />
+                  </div>
+
+                  {commentNotice && (
+                    <div
+                      style={{
+                        fontSize: 12,
+                        color: "#60a5fa",
+                        marginBottom: 6,
+                      }}
+                    >
+                      {commentNotice}
+                    </div>
+                  )}
+
+                  <form onSubmit={handleAddComment}>
+                    <div className="form-field">
+                      <label className="form-label">Add a comment</label>
+                      <textarea
+                        value={newComment}
+                        onChange={(e) => setNewComment(e.target.value)}
+                        placeholder="Write a comment..."
+                        rows={2}
+                        className="textarea"
+                        style={{ marginBottom: 6 }}
+                      />
+                      <div style={{ textAlign: "right" }}>
+                        <button
+                          type="submit"
+                          className="btn btn-primary"
+                          disabled={!newComment.trim()}
+                          style={{ fontSize: 12, padding: "4px 10px" }}
+                        >
+                          Send
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              </div>
             </div>
           </div>
         </div>

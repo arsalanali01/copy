@@ -51,6 +51,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const login = async (email: string, password: string) => {
+    // 🔹 MOCK LOGIN for maintenance user (since backend might not have it)
+    if (email === "maintenance@example.com" && password === "password123") {
+      const mockUser: User = {
+        id: 999,
+        name: "Maintenance Admin",
+        email: "maintenance@example.com",
+        role: "manager", // Give manager role to satisfy protected routes generally, though we handle specific "maintenance" overrides too
+      };
+      const mockToken = "mock-maintenance-token-123";
+
+      setUser(mockUser);
+      setToken(mockToken);
+      localStorage.setItem("kefiat_token", mockToken);
+      return;
+    }
+
     const res = await api.post("/auth/login", { email, password });
     const { token: newToken, user: newUser } = res.data;
     setUser(newUser);

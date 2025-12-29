@@ -1,0 +1,149 @@
+[
+  {
+    "id": 6,
+    "issueType": "Noise",
+    "otherIssueDetails": null,
+    "locationBuilding": "She’s",
+    "locationFloor": "Edhh",
+    "locationUnit": "Shah",
+    "locationCommonArea": "She",
+    "dateTimeOccurred": "2025-12-14T00:54:16.380Z",
+    "frequency": "One-Time",
+    "description": "Shahs\n",
+    "isAnonymous": false,
+    "desiredOutcome": "No Preference",
+    "severity": "Minor",
+    "evidenceAttached": true,
+    "status": "Resolved",
+    "createdAt": "2025-12-14T00:53:00.224Z",
+    "updatedAt": "2025-12-14T01:00:33.961Z",
+    "inProgressAt": "2025-12-14T01:00:13.099Z",
+    "resolvedAt": "2025-12-14T01:00:33.959Z",
+    "declinedAt": null,
+    "evidence": [
+      {
+        "uri": "uploads/1765673990335-891353385.heic",
+        "name": "IMG_7578.heic",
+        "type": "image",
+        "mimeType": "image/heic"
+      }
+    ],
+    "comments": [
+      {
+        "date": "2025-12-14T00:59:50.514Z",
+        "text": "Dish\n",
+        "authorRole": "tenant"
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "issueType": "Noise",
+    "otherIssueDetails": null,
+    "locationBuilding": "Shake",
+    "locationFloor": "Shake ",
+    "locationUnit": "",
+    "locationCommonArea": "Dhehe",
+    "dateTimeOccurred": "2025-12-14T00:51:40.557Z",
+    "frequency": "One-Time",
+    "description": "Shah\n\n",
+    "isAnonymous": false,
+    "desiredOutcome": "No Preference",
+    "severity": "Minor",
+    "evidenceAttached": false,
+    "status": "Resolved",
+    "createdAt": "2025-12-14T00:50:45.180Z",
+    "updatedAt": "2025-12-14T00:51:56.313Z",
+    "inProgressAt": "2025-12-14T00:51:51.329Z",
+    "resolvedAt": "2025-12-14T00:51:56.312Z",
+    "declinedAt": null,
+    "evidence": [],
+    "comments": null
+  },
+  {
+    "id": 4,
+    "issueType": "Noise",
+    "otherIssueDetails": null,
+    "locationBuilding": "Shake",
+    "locationFloor": "Shah",
+    "locationUnit": "She",
+    "locationCommonArea": null,
+    "dateTimeOccurred": "2025-12-14T00:48:52.521Z",
+    "frequency": "One-Time",
+    "description": "Shah\n",
+    "isAnonymous": false,
+    "desiredOutcome": "No Preference",
+    "severity": "Minor",
+    "evidenceAttached": false,
+    "status": "In Progress",
+    "createdAt": "2025-12-14T00:47:39.260Z",
+    "updatedAt": "2025-12-14T00:49:57.644Z",
+    "inProgressAt": "2025-12-14T00:49:57.642Z",
+    "resolvedAt": "2025-12-14T00:49:45.256Z",
+    "declinedAt": null,
+    "evidence": [],
+    "comments": null
+  },
+  {
+    "id": 3,
+    "issueType": "Noise",
+    "otherIssueDetails": null,
+    "locationBuilding": "Hh",
+    "locationFloor": "Gh",
+    "locationUnit": "Hj",
+    "locationCommonArea": null,
+    "dateTimeOccurred": "2025-12-13T21:09:14.465Z",
+    "frequency": "One-Time",
+    "description": "Fab",
+    "isAnonymous": false,
+    "desiredOutcome": "No Preference",
+    "severity": "Minor",
+    "evidenceAttached": true,
+    "status": "Resolved",
+    "createdAt": "2025-12-13T21:08:07.400Z",
+    "updatedAt": "2025-12-14T00:38:50.160Z",
+    "inProgressAt": "2025-12-13T21:08:54.060Z",
+    "resolvedAt": "2025-12-14T00:38:50.155Z",
+    "declinedAt": null,
+    "evidence": [
+      {
+        "uri": "uploads/1765660087127-757456750.jpg",
+        "name": "photo.jpg",
+        "type": "image",
+        "mimeType": "image/jpeg"
+      }
+    ],
+    "comments": null
+  },
+  {
+    "id": 2,
+    "issueType": "Noise",
+    "otherIssueDetails": null,
+    "locationBuilding": "Building A",
+    "locationFloor": "2",
+    "locationUnit": "202",
+    "locationCommonArea": null,
+    "dateTimeOccurred": "2025-12-13T21:06:39.010Z",
+    "frequency": "One-Time",
+    "description": "Test verification complaint with evidence.",
+    "isAnonymous": false,
+    "desiredOutcome": "No Preference",
+    "severity": "Minor",
+    "evidenceAttached": true,
+    "status": "In Progress",
+    "createdAt": "2025-12-13T21:06:39.033Z",
+    "updatedAt": "2025-12-14T00:49:59.480Z",
+    "inProgressAt": "2025-12-14T00:49:59.477Z",
+    "resolvedAt": "2025-12-14T00:42:25.635Z",
+    "declinedAt": null,
+    "evidence": [
+      {
+        "uri": "uploads/1765659999026-656461045.txt",
+        "name": "test-evidence.txt",
+        "type": "file",
+        "mimeType": "text/plain"
+      }
+    ],
+    "comments": null
+  }
+]

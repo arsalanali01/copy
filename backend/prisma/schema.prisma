@@ -8,16 +8,18 @@ datasource db {
 }
 
 model User {
-  id             Int            @id @default(autoincrement())
-  name           String
-  email          String         @unique
-  passwordHash   String
-  role           Role
-  tenantProfile  TenantProfile?
-  requests       Request[]
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  id            Int              @id @default(autoincrement())
+  name          String
+  email         String           @unique
+  passwordHash  String
+  role          Role
+  tenantProfile TenantProfile?
+  requests      Request[]
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  comments      RequestComment[] 
 }
+
 
 model TenantProfile {
   id        Int    @id @default(autoincrement())
@@ -36,12 +38,15 @@ model Request {
   preferredWindow1    String?
   preferredWindow2    String?
   accessInstructions  String?
+  dateDue            DateTime?
   status              RequestStatus        @default(in_queue)
   tenant              User                 @relation(fields: [tenantId], references: [id])
   tenantId            Int
   lastUpdatedByRole   String? // or an enum
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
+  comments            RequestComment[]
+
 
   // Timeline fields for each status step
   inQueueAt              DateTime? 
@@ -83,4 +88,107 @@ enum UpdatedByRole {
   tenant
   manager
   system
+}
+
+model RequestComment {
+  id        Int      @id @default(autoincrement())
+
+  request   Request  @relation(fields: [requestId], references: [id])
+  requestId Int
+
+  author    User     @relation(fields: [authorId], references: [id])
+  authorId  Int
+
+  body      String
+  createdAt DateTime @default(now())
+
+  // NEW soft-delete fields
+  isDeleted Boolean  @default(false)
+  deletedAt DateTime?
+  
+  imageUrl  String?
+}
+
+model Vendor {
+  id        Int      @id @default(autoincrement())
+  
+  // Basic Info
+  name             String
+  language         String?
+  memo             String?
+  defaultCheckMemo String?
+
+  // Contacts
+  phone   String?
+  email   String?
+  website String?
+  
+  // Address
+  address String?
+  unit    String?
+  city    String?
+  state   String?
+  zip     String?
+  country String?
+
+  // Payment Info
+  taxIdentityType          String?
+  taxId                    String?
+  useDifferentNameForTax   Boolean @default(false)
+  useDifferentAddressForTax Boolean @default(false)
+
+  // Insurance
+  insuranceProvider   String?
+  policyNumber        String?
+  insuranceExpiration DateTime?
+
+  // Settings
+  onePaymentPerBill Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Complaint {
+  id                Int      @id @default(autoincrement())
+  issueType         String
+  otherIssueDetails String?
+  
+  // Location
+  locationBuilding   String
+  locationFloor      String
+  locationUnit       String
+  locationCommonArea String?
+
+  dateTimeOccurred DateTime
+  frequency        String
+  description      String
+  isAnonymous      Boolean
+  desiredOutcome   String
+  severity         String
+  evidenceAttached Boolean @default(false)
+  
+  status    String   @default("Active") // Active, Archived, Resolved
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Timeline Fields
+  inProgressAt DateTime?
+  resolvedAt   DateTime?
+  declinedAt   DateTime?
+
+  evidence Json? // Array of { type, uri, name, mimeType }
+  comments Json? // Array of { text, authorRole, date }
+}
+
+model Vehicle {
+  id         Int      @id @default(autoincrement())
+  unit       String
+  make       String
+  model      String
+  color      String
+  plate      String
+  tenantName String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
